@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时便签板系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-box h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .login-box .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        .login-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .user-list {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .user-list h3 {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .user-item:hover {
+            background: #e8e8e8;
+        }
+
+        .user-item span:first-child {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .user-item span:last-child {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-connected {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-connected .status-dot {
+            background: #4caf50;
+            animation: pulse 2s infinite;
+        }
+
+        .status-disconnected {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .status-disconnected .status-dot {
+            background: #f44336;
+        }
+
+        .status-connecting {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+
+        .status-connecting .status-dot {
+            background: #ff9800;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .current-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f5f5f5;
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        .current-user label {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .current-user span {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .logout-btn {
+            padding: 8px 20px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: #d32f2f;
+        }
+
+        .add-section {
+            background: rgba(255, 255, 255, 0.95);
+            margin: 20px 30px;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .add-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .input-group input[type="text"] {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-group button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .input-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .input-group button:active {
+            transform: translateY(0);
+        }
+
+        .board {
+            padding: 20px 30px;
+        }
+
+        .board h2 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .notes-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            min-height: 200px;
+        }
+
+        .note {
+            background: #fff9c4;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+            position: relative;
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-height: 150px;
+        }
+
+        .note.own-note {
+            background: #c8e6c9;
+            border: 2px solid #4caf50;
+        }
+
+        .note.other-note {
+            background: #fff9c4;
+        }
+
+        .note:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        .note.dragging {
+            cursor: grabbing;
+            opacity: 0.8;
+            transform: rotate(3deg);
+        }
+
+        .note-content {
+            color: #333;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 40px;
+            word-break: break-word;
+        }
+
+        .note-footer {
+            position: absolute;
+            bottom: 10px;
+            left: 15px;
+            right: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .note-author {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .note-author.own-author {
+            color: #2e7d32;
+        }
+
+        .note-time {
+            color: #888;
+        }
+
+        .note-delete {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(0, 0, 0, 0.1);
+            color: #666;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, color 0.2s, opacity 0.2s;
+        }
+
+        .note-delete:hover {
+            background: #f44336;
+            color: white;
+        }
+
+        .note-delete.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .note-delete.disabled:hover {
+            background: rgba(0, 0, 0, 0.1);
+            color: #666;
+        }
+
+        .note-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .note-badge.own-badge {
+            background: #4caf50;
+            color: white;
+        }
+
+        .note-badge.other-badge {
+            background: #9e9e9e;
+            color: white;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: rgba(255, 255, 255, 0.8);
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state-text {
+            font-size: 18px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            background: #4caf50;
+        }
+
+        .toast.error {
+            background: #f44336;
+        }
+
+        .toast.info {
+            background: #2196f3;
+        }
+
+        .toast.warning {
+            background: #ff9800;
+        }
+
+        .main-app {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .login-box {
+                padding: 30px 20px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .add-section {
+                margin: 15px;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .input-group input[type="text"] {
+                min-width: auto;
+            }
+
+            .notes-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+
+    <div class="login-container" id="loginPage">
+        <div class="login-box">
+            <h1>📌 实时便签板</h1>
+            <p class="subtitle">请登录以使用系统</p>
+            
+            <div class="error-message" id="errorMessage"></div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" placeholder="请输入用户名" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" placeholder="请输入密码" required>
+                </div>
+                <button type="submit" class="login-btn" id="loginBtn">登录</button>
+            </form>
+
+            <div class="user-list">
+                <h3>可用用户（点击快速填充）:</h3>
+                <div class="user-item" data-username="admin001" data-password="admin001">
+                    <span>admin001</span>
+                    <span>密码: admin001</span>
+                </div>
+                <div class="user-item" data-username="admin002" data-password="admin002">
+                    <span>admin002</span>
+                    <span>密码: admin002</span>
+                </div>
+                <div class="user-item" data-username="admin003" data-password="admin003">
+                    <span>admin003</span>
+                    <span>密码: admin003</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-app" id="mainApp">
+        <div class="header">
+            <h1>📌 实时便签板</h1>
+            <div class="user-info">
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-dot"></span>
+                    <span id="statusText">连接中...</span>
+                </div>
+                <div class="current-user">
+                    <label>我是:</label>
+                    <span id="currentUser"></span>
+                </div>
+                <button class="logout-btn" id="logoutBtn">退出登录</button>
+            </div>
+        </div>
+
+        <div class="add-section">
+            <h2>添加新便签</h2>
+            <div class="input-group">
+                <input type="text" id="noteContent" placeholder="输入便签内容..." maxlength="500">
+                <button id="addButton">添加便签</button>
+            </div>
+        </div>
+
+        <div class="board">
+                <h2>便签列表（绿色 = 我的便签，黄色 = 他人便签）</h2>
+                <div class="notes-container" id="notesContainer">
+                </div>
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">📌</div>
+                    <div class="empty-state-text">还没有便签，快来添加第一个吧！</div>
+                </div>
+            </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            const API_BASE = window.location.origin;
+            const WS_URL = (window.location.protocol === 'https:' ? 'wss:' : 'ws:') + '//' + window.location.host + '/ws';
+
+            let currentUser = '';
+            let currentSessionId = '';
+            let ws = null;
+            let reconnectAttempts = 0;
+            let maxReconnectDelay = 30000;
+            let notes = [];
+            let isLoggedIn = false;
+
+            function showToast(message, type) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.className = 'toast ' + type + ' show';
+                
+                setTimeout(function() {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            function showError(message) {
+                const errorMessage = document.getElementById('errorMessage');
+                errorMessage.textContent = message;
+                errorMessage.style.display = 'block';
+                
+                setTimeout(function() {
+                    errorMessage.style.display = 'none';
+                }, 5000);
+            }
+
+            function formatTime(isoString) {
+                const date = new Date(isoString);
+                const now = new Date();
+                const diff = now - date;
+                
+                if (diff < 60000) return '刚刚';
+                if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+                if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+                
+                return date.toLocaleString('zh-CN', {
+                    month: 'numeric',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            function updateConnectionStatus(status) {
+                const statusEl = document.getElementById('connectionStatus');
+                const statusText = document.getElementById('statusText');
+                
+                statusEl.className = 'connection-status';
+                
+                switch (status) {
+                    case 'connected':
+                        statusEl.classList.add('status-connected');
+                        statusText.textContent = '已连接';
+                        break;
+                    case 'disconnected':
+                        statusEl.classList.add('status-disconnected');
+                        statusText.textContent = '已断开';
+                        break;
+                    case 'connecting':
+                        statusEl.classList.add('status-connecting');
+                        statusText.textContent = '连接中...';
+                        break;
+                }
+            }
+
+            function connectWebSocket() {
+                if (!isLoggedIn) return;
+                
+                console.log('[WebSocket] 尝试连接... session_id:', currentSessionId);
+                updateConnectionStatus('connecting');
+                
+                try {
+                    const wsUrlWithSession = WS_URL + '?session_id=' + encodeURIComponent(currentSessionId);
+                    console.log('[WebSocket] 连接地址:', wsUrlWithSession);
+                    ws = new WebSocket(wsUrlWithSession);
+                    
+                    ws.onopen = function() {
+                        console.log('[WebSocket] 连接成功');
+                        updateConnectionStatus('connected');
+                        reconnectAttempts = 0;
+                        showToast('WebSocket 连接成功', 'success');
+                    };
+                    
+                    ws.onmessage = function(event) {
+                        console.log('[WebSocket] 收到消息:', event.data);
+                        try {
+                            const message = JSON.parse(event.data);
+                            handleWebSocketMessage(message);
+                        } catch (e) {
+                            console.error('[WebSocket] 解析消息失败:', e);
+                        }
+                    };
+                    
+                    ws.onclose = function(event) {
+                        console.log('[WebSocket] 连接关闭, code:', event.code, 'reason:', event.reason);
+                        updateConnectionStatus('disconnected');
+                        if (isLoggedIn) {
+                            showToast('WebSocket 断开，正在尝试重连...', 'warning');
+                            scheduleReconnect();
+                        }
+                    };
+                    
+                    ws.onerror = function(error) {
+                        console.error('[WebSocket] 错误:', error);
+                        updateConnectionStatus('disconnected');
+                    };
+                } catch (e) {
+                    console.error('[WebSocket] 连接失败:', e);
+                    updateConnectionStatus('disconnected');
+                    if (isLoggedIn) {
+                        scheduleReconnect();
+                    }
+                }
+            }
+
+            function scheduleReconnect() {
+                ws = null;
+                if (!isLoggedIn) return;
+                
+                const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), maxReconnectDelay);
+                reconnectAttempts++;
+                
+                console.log('[WebSocket] 尝试在 ' + delay + 'ms 后重连...');
+                setTimeout(function() {
+                    if (isLoggedIn && (!ws || ws.readyState === WebSocket.CLOSED)) {
+                        connectWebSocket();
+                    }
+                }, delay);
+            }
+
+            function handleWebSocketMessage(message) {
+                console.log('[WebSocket] 处理消息:', message);
+                switch (message.type) {
+                    case 'add':
+                        console.log('[WebSocket] 收到 add 消息, data:', message.data);
+                        addNoteToUI(message.data);
+                        showToast(message.data.author + ' 添加了新便签', 'info');
+                        break;
+                    case 'delete':
+                        console.log('[WebSocket] 收到 delete 消息, id:', message.id);
+                        removeNoteFromUI(message.id);
+                        showToast('有人删除了便签', 'info');
+                        break;
+                    case 'pong':
+                        break;
+                }
+            }
+
+            async function checkLogin() {
+                try {
+                    const response = await fetch(API_BASE + '/api/me', {
+                        credentials: 'include'
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        currentUser = data.username;
+                        isLoggedIn = true;
+                        showMainApp();
+                    } else {
+                        showLoginPage();
+                    }
+                } catch (e) {
+                    console.error('[API] 检查登录状态失败:', e);
+                    showLoginPage();
+                }
+            }
+
+            function showLoginPage() {
+                document.getElementById('loginPage').style.display = 'flex';
+                document.getElementById('mainApp').style.display = 'none';
+                isLoggedIn = false;
+                if (ws) {
+                    ws.close();
+                    ws = null;
+                }
+            }
+
+            function showMainApp() {
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                document.getElementById('currentUser').textContent = currentUser;
+                
+                fetchNotes();
+                connectWebSocket();
+                
+                const noteInput = document.getElementById('noteContent');
+                noteInput.focus();
+            }
+
+            async function login(username, password) {
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.disabled = true;
+                loginBtn.textContent = '登录中...';
+
+                try {
+                    const response = await fetch(API_BASE + '/api/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            username: username,
+                            password: password
+                        })
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        currentUser = data.username;
+                        currentSessionId = data.session_id;
+                        isLoggedIn = true;
+                        console.log('[API] 登录成功, username:', currentUser, 'session_id:', currentSessionId);
+                        showToast('登录成功！', 'success');
+                        showMainApp();
+                    } else {
+                        const error = await response.json();
+                        showError(error.detail || '登录失败');
+                    }
+                } catch (e) {
+                    console.error('[API] 登录失败:', e);
+                    showError('网络错误，请稍后重试');
+                }
+
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+            }
+
+            async function logout() {
+                try {
+                    await fetch(API_BASE + '/api/logout', {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+                } catch (e) {
+                    console.error('[API] 登出失败:', e);
+                }
+                
+                isLoggedIn = false;
+                currentUser = '';
+                currentSessionId = '';
+                notes = [];
+                if (ws) {
+                    ws.close();
+                    ws = null;
+                }
+                showToast('已退出登录', 'info');
+                showLoginPage();
+            }
+
+            async function fetchNotes() {
+                console.log('[API] 获取便签列表...');
+                try {
+                    const response = await fetch(API_BASE + '/api/notes', {
+                        credentials: 'include'
+                    });
+                    if (response.ok) {
+                        notes = await response.json();
+                        console.log('[API] 收到便签:', notes);
+                        renderNotes();
+                    } else if (response.status === 401) {
+                        console.log('[API] 获取便签返回 401，未登录');
+                        isLoggedIn = false;
+                        showLoginPage();
+                    } else {
+                        const errorText = await response.text();
+                        console.error('[API] 获取便签失败，状态码:', response.status, '响应:', errorText);
+                    }
+                } catch (e) {
+                    console.error('[API] 获取便签失败，异常:', e);
+                }
+            }
+
+            async function addNote(content) {
+                console.log('[API] 添加便签:', content, '作者:', currentUser);
+                try {
+                    const response = await fetch(API_BASE + '/api/notes', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            content: content
+                        })
+                    });
+                    
+                    if (!response.ok) {
+                        if (response.status === 401) {
+                            isLoggedIn = false;
+                            showLoginPage();
+                            return;
+                        }
+                        const error = await response.json();
+                        showToast(error.detail || '添加失败', 'error');
+                        console.error('[API] 添加失败:', error);
+                    } else {
+                        const result = await response.json();
+                        console.log('[API] 添加成功:', result);
+                        showToast('便签添加成功', 'success');
+                        addNoteToUI(result);
+                    }
+                } catch (e) {
+                    console.error('[API] 添加便签失败:', e);
+                    showToast('添加失败，请稍后重试', 'error');
+                }
+            }
+
+            async function deleteNoteById(noteId) {
+                console.log('[API] 删除便签:', noteId, '作者:', currentUser);
+                
+                const note = notes.find(function(n) { return n.id === noteId; });
+                if (note && note.author !== currentUser) {
+                    showToast('您只能删除自己创建的便签', 'error');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(API_BASE + '/api/notes/' + noteId, {
+                        method: 'DELETE',
+                        credentials: 'include'
+                    });
+                    
+                    if (!response.ok) {
+                        if (response.status === 401) {
+                            isLoggedIn = false;
+                            showLoginPage();
+                            return;
+                        }
+                        const error = await response.json();
+                        showToast(error.detail || '删除失败', 'error');
+                        console.error('[API] 删除失败:', error);
+                    } else {
+                        console.log('[API] 删除成功');
+                        showToast('便签删除成功', 'success');
+                        removeNoteFromUI(noteId);
+                    }
+                } catch (e) {
+                    console.error('[API] 删除便签失败:', e);
+                    showToast('删除失败，请稍后重试', 'error');
+                }
+            }
+
+            function addNoteToUI(note) {
+                const existing = notes.find(function(n) { return n.id === note.id; });
+                if (existing) {
+                    console.log('[UI] 便签已存在，跳过:', note.id);
+                    return;
+                }
+                
+                console.log('[UI] 添加便签到界面:', note);
+                notes.push(note);
+                renderNotes();
+            }
+
+            function removeNoteFromUI(noteId) {
+                const index = notes.findIndex(function(n) { return n.id === noteId; });
+                if (index !== -1) {
+                    console.log('[UI] 从界面移除便签:', noteId);
+                    notes.splice(index, 1);
+                    renderNotes();
+                }
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function renderNotes() {
+                console.log('[UI] 渲染便签, 总数:', notes.length);
+                const container = document.getElementById('notesContainer');
+                const emptyState = document.getElementById('emptyState');
+                
+                if (notes.length === 0) {
+                    container.innerHTML = '';
+                    emptyState.style.display = 'flex';
+                    return;
+                }
+                
+                emptyState.style.display = 'none';
+                
+                let notesHTML = '';
+                for (let i = 0; i < notes.length; i++) {
+                    const note = notes[i];
+                    const isOwn = note.author === currentUser;
+                    const noteClass = isOwn ? 'own-note' : 'other-note';
+                    const badgeClass = isOwn ? 'own-badge' : 'other-badge';
+                    const authorClass = isOwn ? 'own-author' : '';
+                    const deleteDisabled = isOwn ? '' : 'disabled';
+                    const badgeText = isOwn ? '我的' : '他人';
+                    
+                    notesHTML +=
+                        '<div class="note ' + noteClass + '" data-id="' + note.id + '" draggable="true">' +
+                            '<span class="note-badge ' + badgeClass + '">' + badgeText + '</span>' +
+                            '<button class="note-delete ' + deleteDisabled + '" data-delete-id="' + note.id + '" title="' + (isOwn ? '删除便签' : '只能删除自己的便签') + '" data-is-own="' + isOwn + '">×</button>' +
+                            '<div class="note-content">' + escapeHtml(note.content) + '</div>' +
+                            '<div class="note-footer">' +
+                                '<span class="note-author ' + authorClass + '">' + escapeHtml(note.author) + (isOwn ? ' (我)' : '') + '</span>' +
+                                '<span class="note-time">' + formatTime(note.created_at) + '</span>' +
+                            '</div>' +
+                        '</div>';
+                }
+                
+                container.innerHTML = notesHTML;
+                
+                const deleteButtons = container.querySelectorAll('.note-delete');
+                for (let i = 0; i < deleteButtons.length; i++) {
+                    deleteButtons[i].addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const isOwn = this.getAttribute('data-is-own') === 'true';
+                        const noteId = parseInt(this.getAttribute('data-delete-id'));
+                        
+                        if (isOwn) {
+                            if (confirm('确定要删除这个便签吗？')) {
+                                deleteNoteById(noteId);
+                            }
+                        } else {
+                            showToast('您只能删除自己创建的便签', 'error');
+                        }
+                    });
+                }
+                
+                setupDragAndDrop();
+            }
+
+            function setupDragAndDrop() {
+                const noteElements = document.querySelectorAll('.note');
+                
+                for (let i = 0; i < noteElements.length; i++) {
+                    const note = noteElements[i];
+                    note.addEventListener('dragstart', function(e) {
+                        note.classList.add('dragging');
+                        e.dataTransfer.setData('text/plain', note.getAttribute('data-id'));
+                        e.dataTransfer.effectAllowed = 'move';
+                    });
+                    
+                    note.addEventListener('dragend', function() {
+                        note.classList.remove('dragging');
+                    });
+                }
+                
+                const container = document.getElementById('notesContainer');
+                
+                container.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                });
+            }
+
+            function init() {
+                document.getElementById('loginForm').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const username = document.getElementById('username').value.trim();
+                    const password = document.getElementById('password').value;
+                    
+                    if (!username || !password) {
+                        showError('请输入用户名和密码');
+                        return;
+                    }
+                    
+                    login(username, password);
+                });
+
+                document.getElementById('logoutBtn').addEventListener('click', logout);
+
+                const userItems = document.querySelectorAll('.user-item');
+                for (let i = 0; i < userItems.length; i++) {
+                    userItems[i].addEventListener('click', function() {
+                        const username = this.getAttribute('data-username');
+                        const password = this.getAttribute('data-password');
+                        document.getElementById('username').value = username;
+                        document.getElementById('password').value = password;
+                    });
+                }
+
+                const noteInput = document.getElementById('noteContent');
+                const addButton = document.getElementById('addButton');
+                
+                addButton.addEventListener('click', async function() {
+                    const content = noteInput.value.trim();
+                    
+                    if (!content) {
+                        showToast('请输入便签内容', 'warning');
+                        return;
+                    }
+                    
+                    await addNote(content);
+                    noteInput.value = '';
+                    noteInput.focus();
+                });
+                
+                noteInput.addEventListener('keypress', async function(e) {
+                    if (e.key === 'Enter') {
+                        const content = noteInput.value.trim();
+                        
+                        if (!content) {
+                            showToast('请输入便签内容', 'warning');
+                            return;
+                        }
+                        
+                        await addNote(content);
+                        noteInput.value = '';
+                        noteInput.focus();
+                    }
+                });
+
+                setInterval(function() {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        try {
+                            ws.send(JSON.stringify({ type: 'ping' }));
+                        } catch (e) {
+                            console.error('[WebSocket] 发送心跳失败:', e);
+                        }
+                    }
+                }, 30000);
+
+                checkLogin();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
